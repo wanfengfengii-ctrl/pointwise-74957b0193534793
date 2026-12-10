@@ -1,15 +1,15 @@
+from .codec import review_blocks
 from .frame import Frame
-from .packing import ZERO
 
 
 class Head:
+    """Builds frames; each carries review blocks over the previous ticks."""
+
     def __init__(self):
-        self.previous = (ZERO,) * 3
-        self.older_last = ZERO
+        self.history = []
 
     def emit(self, slot, lanes):
-        blended = bytes(a ^ b for a, b in zip(self.previous[1], self.older_last))
-        review = (self.previous[0], blended)
-        self.older_last = self.previous[2]
-        self.previous = lanes
-        return Frame(lanes, review)
+        frame = Frame(lanes, review_blocks(self.history))
+        self.history.append(lanes)
+        del self.history[:-4]
+        return frame
